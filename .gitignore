@@ -11,3 +11,6 @@ wheels/
 
 # Published Sources
 literature_sources/
+
+# Test Directory
+test_project_directory/

@@ -1,0 +1,7 @@
+wrapper_sink:
+  module: bullwheel.database.SQLServer
+  class_name: MSSQLDatabase
+  method: sql
+
+# For debugging only
+test_directory: ../test_project_directory/
