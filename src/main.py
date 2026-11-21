@@ -1,6 +1,6 @@
 import yaml
 
-from sinks import WrapperSink, get_wrapper_sinks
+from sinks import get_wrapper_bypasses, get_wrapper_sinks
 
 def load_config() -> dict:
     with open("config.yaml", "r", encoding="utf-8") as file:
@@ -10,14 +10,21 @@ def main():
 
     config = load_config()
 
-    wrapper_sink = WrapperSink(**config['wrapper_sink'])
-
     get_wrapper_sinks(
             project_path=config['test_directory'],
-            wrapper_class=wrapper_sink.class_name,
-            sink_method=wrapper_sink.method
+            sink_method=config['wrapper_sink_method'],
+            ignored_receivers=config['ignored_receivers']
         )
-    
+
+    wrapper_bypasses = get_wrapper_bypasses(
+            project_path=config['test_directory'],
+            pymssql_methods=config['pymssql_methods'],
+            wrapper_class_name=config['wrapper_class_name']
+        )
+
+    for source_path, line_number, method_name in wrapper_bypasses:
+        print(f'{source_path}:{line_number}: {method_name}() bypasses wrapper')
+
 
 
 if __name__ == "__main__":
