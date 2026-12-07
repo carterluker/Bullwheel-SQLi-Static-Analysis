@@ -14,3 +14,5 @@ literature_sources/
 
 # Test Directory
 test_project_directory/
+# Analyzer output, which quotes the analyzed source
+sink_sites.csv

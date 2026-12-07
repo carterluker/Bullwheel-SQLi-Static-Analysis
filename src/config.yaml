@@ -1,3 +1,4 @@
+# ─── Sinks ───
 wrapper_class_name: MSSQLDatabase
 wrapper_sink_method: sql
 
@@ -12,5 +13,54 @@ pymssql_methods:
 ignored_receivers:
   - frappe.db
 
-# For debugging only
+# ─── Sources ───
+# Used from the caller walk onward.
+sources:
+  # Parameters of functions with these decorators come from the request.
+  decorators:
+    - frappe.whitelist
+  request_values:
+    - frappe.form_dict
+    - frappe.local.form_dict
+    - frappe.request.args
+    - frappe.request.form
+    - frappe.request.data
+    - frappe.request.get_json
+  # Frappe calls these virtual DocType methods with request filters and ordering.
+  entry_points:
+    base_class: Document
+    methods:
+      - get_list
+      - get_count
+      - get_stats
+
+# ─── Sanitizers ───
+sanitizers:
+  numeric:
+    - int
+    - float
+    - cint
+    - flt
+    - frappe.utils.cint
+    - frappe.utils.flt
+  # Escapes for MariaDB, so it does not clear taint for MSSQL.
+  mismatched:
+    - frappe.db.escape
+
+# Calls that never return.
+no_return_calls:
+  - frappe.throw
+
+# ─── Project layout ───
+# Relative paths are resolved from the directory holding this file.
 test_directory: ../test_project_directory/
+wrapper_path: ../SQLServer.py
+site_csv_path: ../sink_sites.csv
+
+# Import path of each analyzed location.
+package_roots:
+  bullwheel.ascend: ../test_project_directory/
+  bullwheel.database.SQLServer: ../SQLServer.py
+
+excluded_files:
+  - test_*.py
