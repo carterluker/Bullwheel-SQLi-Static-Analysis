@@ -47,6 +47,11 @@ sanitizers:
   mismatched:
     - frappe.db.escape
 
+# Reviewed assumption: these return values written by developers, never request data.
+# _normalized_schema() is built from the literal SCHEMA_CONFIG of each controller.
+trusted_lookups:
+  - _normalized_schema
+
 # Calls that never return.
 no_return_calls:
   - frappe.throw

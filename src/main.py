@@ -2,6 +2,9 @@ from pathlib import Path
 
 import yaml
 
+from evaluator import build_query_models
+from project_index import build_project_index
+from query_model import get_holes, render
 from report import write_site_csv
 from sinks import get_wrapper_bypasses, get_wrapper_sinks
 from wrapper_audit import audit_wrapper
@@ -22,6 +25,24 @@ def load_config() -> dict:
 
     return config
 
+def print_models(models: dict):
+    '''Prints each distinct query of a sink, with the classes that produce it and its untrusted holes.'''
+
+    classes_by_template = {}
+
+    for class_name, template in models.items():
+        classes_by_template.setdefault(template, []).append(class_name.rsplit('.', 1)[-1] if class_name else '')
+
+    for template, class_names in classes_by_template.items():
+        if any(class_names):
+            print(f"  [{', '.join(class_names)}]")
+
+        print(f'  {render(template)}')
+
+        for hole in dict.fromkeys(hole for hole in get_holes(template) if not hole.trusted):
+            parameters = ', '.join(sorted(hole.parameters)) or 'no parameter'
+            print(f"    untrusted: {hole.expression} (from {parameters}; {', '.join(hole.flags)})")
+
 def main():
 
     config = load_config()
@@ -41,6 +62,12 @@ def main():
 
     for result in audit_results:
         print(f'Wrapper audit, {result.function_name}() line {result.line}: {result.reason}')
+
+    index = build_project_index(config)
+
+    for record, models in build_query_models(wrapper_sinks, index, config):
+        print(f'\n{record.path.relative_to(project_path).as_posix()}:{record.line}')
+        print_models(models)
 
 
 if __name__ == "__main__":
