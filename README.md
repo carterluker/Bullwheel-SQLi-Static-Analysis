@@ -31,7 +31,7 @@ uv run python src/main.py
 ### Score against hand labels
 
 ```sh
-uv run python src/score.py template test_project_directory evaluation/labels/original.csv
+uv run python src/score.py template test_project_directory evaluation/labels/original_labels.csv
 # Label the sites (see Labeling below), then:
 uv run python src/score.py score
 ```

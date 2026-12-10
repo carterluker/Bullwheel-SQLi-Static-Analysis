@@ -16,7 +16,7 @@ tools:
 # Each run is one SARIF file: a tool, as shipped, configured or ablated.
 datasets:
   original:
-    labels: labels/original.csv
+    labels: labels/original_labels.csv
     source_directory: ../test_project_directory/
     runs:
       custom: {tool: custom, sarif: ../findings.sarif}
@@ -30,8 +30,8 @@ datasets:
       # codeql-configured: {tool: codeql, sarif: sarif/original/codeql-configured.sarif}
 
   # Add the seeded variants here once they exist; they are reported separately.
-  # seeded:
-  #   labels: labels/seeded.csv
-  #   source_directory: seeded_variants/
-  #   runs:
-  #     custom: {tool: custom, sarif: sarif/seeded/custom.sarif}
+  seeded:
+    labels: labels/seeded_labels.csv
+    source_directory: seeded_variants/
+    runs:
+      custom: {tool: custom, sarif: sarif/seeded/custom.sarif}
