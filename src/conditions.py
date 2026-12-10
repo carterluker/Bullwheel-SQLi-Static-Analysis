@@ -102,7 +102,7 @@ def assume_none_test(evaluator, test: ast.Compare, environment: dict, truth: boo
     if isinstance(value, (Literal, Constant, ListValue)):
         return None if expects_none else environment
 
-    if not expects_none:
+    if not expects_none and evaluator.specification['analysis']['guards']:
         prove(get_witnesses(value), environment, test.lineno)
 
     return environment
@@ -129,6 +129,9 @@ def assume_comparison(evaluator, test: ast.Compare, environment: dict, truth: bo
         return environment if found == matches else None
 
     name = test.left.id if isinstance(test.left, ast.Name) else None
+
+    if not evaluator.specification['analysis']['guards']:
+        return environment
 
     if matches and name and right_known:
         # Membership in a string is a substring test, which proves nothing.
@@ -193,7 +196,7 @@ def assume(evaluator, test: ast.expr, environment: dict, truth: bool) -> dict | 
     if known is not None:
         return environment if known == truth else None
 
-    if truth and isinstance(value, Tracked):
+    if truth and isinstance(value, Tracked) and evaluator.specification['analysis']['guards']:
         prove(value.witnesses, environment, test.lineno)
 
     return environment

@@ -56,11 +56,20 @@ trusted_lookups:
 no_return_calls:
   - frappe.throw
 
+# ─── Analysis switches ───
+# Turn one off to measure what it contributes (ablation runs).
+analysis:
+  inline_helpers: true
+  guards: true
+  classification: true
+
 # ─── Project layout ───
 # Relative paths are resolved from the directory holding this file.
 test_directory: ../test_project_directory/
 wrapper_path: ../SQLServer.py
 site_csv_path: ../sink_sites.csv
+findings_csv_path: ../findings.csv
+sarif_path: ../findings.sarif
 
 # Import path of each analyzed location.
 package_roots:

@@ -15,7 +15,7 @@ class Literal:
 class Hole:
     expression: str
     line: int
-    parameters: frozenset = frozenset()
+    origins: frozenset = frozenset()
     flags: tuple = ()
     trusted: bool = False
 
@@ -103,7 +103,7 @@ def choose(templates: list) -> object:
     return Hole(
         'alternatives',
         min((hole.line for hole in holes), default=0),
-        frozenset().union(*[hole.parameters for hole in holes]),
+        frozenset().union(*[hole.origins for hole in holes]),
         ('too many alternatives', *sorted({flag for hole in holes for flag in hole.flags})),
         all(is_trusted(option) for option in options),
     )

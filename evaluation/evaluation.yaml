@@ -1,0 +1,36 @@
+# Settings for src/score.py. Paths are relative to this file.
+
+# Which SARIF results count as findings, for each tool. Rules are matched ignoring case.
+tools:
+  custom:
+    rules: [sql-injection, quoted-placeholder, wrapper-bypass]
+    ignored_levels: [note]
+  bandit:
+    rules: [B608]
+  codeql:
+    rules: [py/sql-injection]
+  semgrep:
+    rules: ['*sql*']
+
+# Each run is one SARIF file: a tool, as shipped, configured or ablated.
+datasets:
+  original:
+    labels: labels/original.csv
+    source_directory: ../test_project_directory/
+    runs:
+      custom: {tool: custom, sarif: ../findings.sarif}
+      # custom-no-inlining: {tool: custom, sarif: sarif/original/custom-no-inlining.sarif}
+      # custom-no-guards: {tool: custom, sarif: sarif/original/custom-no-guards.sarif}
+      # custom-no-classification: {tool: custom, sarif: sarif/original/custom-no-classification.sarif}
+      # bandit: {tool: bandit, sarif: sarif/original/bandit.sarif}
+      # semgrep: {tool: semgrep, sarif: sarif/original/semgrep.sarif}
+      # semgrep-configured: {tool: semgrep, sarif: sarif/original/semgrep-configured.sarif}
+      # codeql: {tool: codeql, sarif: sarif/original/codeql.sarif}
+      # codeql-configured: {tool: codeql, sarif: sarif/original/codeql-configured.sarif}
+
+  # Add the seeded variants here once they exist; they are reported separately.
+  # seeded:
+  #   labels: labels/seeded.csv
+  #   source_directory: seeded_variants/
+  #   runs:
+  #     custom: {tool: custom, sarif: sarif/seeded/custom.sarif}

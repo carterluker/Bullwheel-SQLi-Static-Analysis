@@ -16,3 +16,8 @@ literature_sources/
 test_project_directory/
 # Analyzer output, which quotes the analyzed source
 sink_sites.csv
+findings.csv
+findings.sarif
+# Labels, SARIF and scores quote the analyzed source
+evaluation/*
+!evaluation/evaluation.yaml

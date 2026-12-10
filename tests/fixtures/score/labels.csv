@@ -1,0 +1,4 @@
+path,line,end_line,kind,function,query,label,pattern,source,build_lines,notes
+orders.py,10,12,wrapper,a,q,vulnerable,concatenated literal,request,5-6; helpers.py:20-25,
+orders.py,30,30,wrapper,b,q,safe,constant,,,
+orders.py,40,40,wrapper,c,q,risky-but-guarded,dynamic identifier,,38,

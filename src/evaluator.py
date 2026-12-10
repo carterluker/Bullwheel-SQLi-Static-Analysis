@@ -10,7 +10,7 @@ from project_index import (
 from query_model import EMPTY, Choice, Hole, Literal, Repeat, choose, concatenate
 from sinks import SinkRecord
 from values import (
-    NONE, Constant, ListValue, Tracked, as_template, combine, get_parameters, get_witnesses, intersect,
+    NONE, Constant, ListValue, Tracked, as_template, combine, get_origins, get_witnesses, intersect,
     is_value_trusted, strip, wrap,
 )
 
@@ -75,6 +75,10 @@ class FunctionEvaluator:
         self.receiver_class = receiver_class
         self.sinks = {(record.line, record.column): record for record in sink_records}
         self.queries = {}
+        self.parameter_origins = {}
+        # Calls whose arguments the caller walk wants to see, and what each path passed.
+        self.watched = {}
+        self.captured = {}
         self.loop_exits = []
         self.returns = []
         self.call_stack = []
@@ -85,9 +89,22 @@ class FunctionEvaluator:
         '''Creates a hole for an expression whose text is not known.'''
 
         names = {node.id for node in ast.walk(expression) if isinstance(node, ast.Name)}
-        parameters = frozenset().union(*[get_parameters(environment[name]) for name in names if name in environment])
+        origins = frozenset().union(*[get_origins(environment[name]) for name in names if name in environment])
 
-        return Hole(ast.unparse(expression), expression.lineno, parameters, (flag,), trusted)
+        return Hole(ast.unparse(expression), expression.lineno, origins | self.find_markers(expression), (flag,), trusted)
+
+    def find_markers(self, expression: ast.AST) -> frozenset:
+        '''Returns markers for request data read, or MariaDB escaping applied, in an expression.'''
+
+        markers = set()
+
+        for node in ast.walk(expression):
+            if isinstance(node, ast.Attribute) and ast.unparse(node) in self.specification['sources']['request_values']:
+                markers.add(f'request:{ast.unparse(node)}')
+            elif isinstance(node, ast.Call) and ast.unparse(node.func) in self.specification['sanitizers']['mismatched']:
+                markers.add(f'escaped:{ast.unparse(node.func)}')
+
+        return frozenset(markers)
 
     def as_text(self, value: object, expression: ast.AST) -> object:
         '''Returns a value as a string template.'''
@@ -350,6 +367,12 @@ class FunctionEvaluator:
         if record:
             self.record_query(record, call, environment)
 
+        key = (call.lineno, call.col_offset + 1)
+
+        if key in self.watched:
+            bound = self.bind_parameters(self.watched[key], call, dict(environment))
+            self.captured.setdefault(key, []).append(bound)
+
         function = call.func
         name = ast.unparse(function)
 
@@ -378,6 +401,9 @@ class FunctionEvaluator:
             return Hole(ast.unparse(call), call.lineno, flags=('configuration mapping',), trusted=True)
 
         resolved = resolve_call(self.index, self.module, call, self.receiver_class)
+
+        if not self.specification['analysis']['inline_helpers']:
+            resolved = None
 
         if resolved and resolved.node not in self.call_stack and len(self.call_stack) < MAXIMUM_DEPTH:
             result = self.run_helper(resolved, call, environment)
@@ -508,7 +534,7 @@ class FunctionEvaluator:
         defaults.update(zip([parameter.arg for parameter in arguments.kwonlyargs], arguments.kw_defaults))
 
         # Anything not matched by name may reach any of the remaining parameters.
-        extra_parameters = frozenset().union(*map(get_parameters, extra_values))
+        extra_origins = frozenset().union(*map(get_origins, extra_values))
 
         for parameter in [*positional, arguments.vararg, *arguments.kwonlyargs, arguments.kwarg]:
             if parameter is None or parameter.arg in bound:
@@ -517,7 +543,7 @@ class FunctionEvaluator:
             if defaults.get(parameter.arg) is not None and not extra_values:
                 bound[parameter.arg] = self.evaluate(defaults[parameter.arg], {})
             else:
-                bound[parameter.arg] = Hole(parameter.arg, call.lineno, extra_parameters, ('unmatched argument',))
+                bound[parameter.arg] = Hole(parameter.arg, call.lineno, extra_origins, ('unmatched argument',))
 
         return bound
 
@@ -525,12 +551,12 @@ class FunctionEvaluator:
         '''Runs a project function with the caller's arguments and returns what it returns.'''
 
         helper_environment = self.bind_parameters(resolved, call, environment)
-        saved_state = (self.module, self.receiver_class, self.sinks, self.returns, self.loop_exits)
+        saved_state = (self.module, self.receiver_class, self.sinks, self.watched, self.returns, self.loop_exits)
 
         # Sinks inside a helper are recorded when the helper is evaluated on its own.
         self.module = self.index.modules[resolved.module_name]
         self.receiver_class = self.receiver_class if resolved.class_name else None
-        self.sinks, self.returns, self.loop_exits = {}, [], []
+        self.sinks, self.watched, self.returns, self.loop_exits = {}, {}, [], []
         self.call_stack.append(resolved.node)
 
         end_environment = self.run(resolved.node.body, helper_environment)
@@ -540,7 +566,7 @@ class FunctionEvaluator:
 
         returns = self.returns
         self.call_stack.pop()
-        self.module, self.receiver_class, self.sinks, self.returns, self.loop_exits = saved_state
+        self.module, self.receiver_class, self.sinks, self.watched, self.returns, self.loop_exits = saved_state
 
         if not returns:
             return self.make_hole(call, environment, 'never returns', trusted=True)
@@ -596,6 +622,13 @@ class FunctionEvaluator:
             template = self.evaluate_text(query, dict(environment))
 
         key = (record.line, record.column)
+
+        if record.parameters_expression:
+            for argument in [*call.args, *[keyword.value for keyword in call.keywords]]:
+                if ast.dump(argument) == ast.dump(record.parameters_expression):
+                    origins = get_origins(self.evaluate(argument, dict(environment)))
+                    self.parameter_origins[key] = self.parameter_origins.get(key, frozenset()) | origins
+
         self.queries[key] = choose([self.queries[key], template]) if key in self.queries else template
 
     # ─── Statements ───
@@ -607,7 +640,7 @@ class FunctionEvaluator:
 
         for node in ast.walk(target):
             if isinstance(node, ast.Name):
-                environment[node.id] = Hole(node.id, hole.line, hole.parameters, hole.flags, hole.trusted)
+                environment[node.id] = Hole(node.id, hole.line, hole.origins, hole.flags, hole.trusted)
 
     def bind_element(self, target: ast.expr, source: ast.expr, environment: dict) -> None:
         '''Binds a loop or comprehension target to an element of what it iterates over.'''
@@ -632,7 +665,7 @@ class FunctionEvaluator:
 
         # A new object, so that a guard on this element does not apply to the others.
         if isinstance(element, Hole):
-            element = Hole(target.id, element.line, element.parameters, element.flags, element.trusted)
+            element = Hole(target.id, element.line, element.origins, element.flags, element.trusted)
 
         environment[target.id] = element
 
@@ -943,6 +976,7 @@ def build_query_models(
     sink_records: list[SinkRecord],
     index: ProjectIndex,
     specification: dict,
+    parameter_origins: dict | None = None,
 ) -> list[tuple[SinkRecord, dict]]:
     '''Returns each sink record with its query template for each class that can run it.'''
 
@@ -970,5 +1004,9 @@ def build_query_models(
         for record in records:
             unreached = Hole('query', record.line, flags=('sink not reached',))
             models[record][class_name] = evaluator.queries.get((record.line, record.column), unreached)
+
+            if parameter_origins is not None:
+                origins = evaluator.parameter_origins.get((record.line, record.column), frozenset())
+                parameter_origins[record] = parameter_origins.get(record, frozenset()) | origins
 
     return [(record, models[record]) for record in sink_records]

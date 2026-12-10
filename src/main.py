@@ -2,10 +2,8 @@ from pathlib import Path
 
 import yaml
 
-from evaluator import build_query_models
 from project_index import build_project_index
-from query_model import get_holes, render
-from report import write_site_csv
+from report import build_sarif, build_site_results, write_findings_csv, write_sarif, write_site_csv
 from sinks import get_wrapper_bypasses, get_wrapper_sinks
 from wrapper_audit import audit_wrapper
 
@@ -16,7 +14,7 @@ def load_config() -> dict:
         config = yaml.safe_load(file)
 
     # Resolve paths from the config file, so the tool can run from any directory.
-    for key in ('test_directory', 'wrapper_path', 'site_csv_path'):
+    for key in ('test_directory', 'wrapper_path', 'site_csv_path', 'findings_csv_path', 'sarif_path'):
         config[key] = (CONFIG_PATH.parent / config[key]).resolve()
 
     config['package_roots'] = {
@@ -25,24 +23,6 @@ def load_config() -> dict:
 
     return config
 
-def print_models(models: dict):
-    '''Prints each distinct query of a sink, with the classes that produce it and its untrusted holes.'''
-
-    classes_by_template = {}
-
-    for class_name, template in models.items():
-        classes_by_template.setdefault(template, []).append(class_name.rsplit('.', 1)[-1] if class_name else '')
-
-    for template, class_names in classes_by_template.items():
-        if any(class_names):
-            print(f"  [{', '.join(class_names)}]")
-
-        print(f'  {render(template)}')
-
-        for hole in dict.fromkeys(hole for hole in get_holes(template) if not hole.trusted):
-            parameters = ', '.join(sorted(hole.parameters)) or 'no parameter'
-            print(f"    untrusted: {hole.expression} (from {parameters}; {', '.join(hole.flags)})")
-
 def main():
 
     config = load_config()
@@ -50,24 +30,35 @@ def main():
 
     wrapper_sinks = get_wrapper_sinks(project_path, config)
     wrapper_bypasses = get_wrapper_bypasses(project_path, config)
-    write_site_csv(wrapper_sinks + wrapper_bypasses, config['site_csv_path'], project_path)
-
-    print(f'{len(wrapper_sinks)} wrapper sink sites, {len(wrapper_bypasses)} bypasses')
-    print(f"Sink sites written to {config['site_csv_path']}")
-
-    for record in wrapper_bypasses:
-        print(f'{record.path}:{record.line}: {record.method_name}() bypasses wrapper')
+    records = wrapper_sinks + wrapper_bypasses
+    write_site_csv(records, config['site_csv_path'], project_path)
 
     audit_results = audit_wrapper(config['wrapper_path'], config['wrapper_class_name'], config['pymssql_methods'])
+    results = build_site_results(records, build_project_index(config), config)
 
-    for result in audit_results:
-        print(f'Wrapper audit, {result.function_name}() line {result.line}: {result.reason}')
+    write_findings_csv(results, config['findings_csv_path'], project_path)
+    write_sarif(
+        build_sarif(results, audit_results, config['wrapper_path'], project_path),
+        config['sarif_path'],
+    )
 
-    index = build_project_index(config)
+    print(f'{len(wrapper_sinks)} wrapper sink sites, {len(wrapper_bypasses)} bypasses')
 
-    for record, models in build_query_models(wrapper_sinks, index, config):
-        print(f'\n{record.path.relative_to(project_path).as_posix()}:{record.line}')
-        print_models(models)
+    for audit in audit_results:
+        print(f'Wrapper audit, {audit.function_name}() line {audit.line}: {audit.reason}')
+
+    for result in results:
+        if result.issues:
+            print(f'\n{result.record.path.relative_to(project_path).as_posix()}:{result.record.line}')
+
+            for issue in result.issues:
+                print(f'  {issue.severity}: {issue.message}')
+
+    finding_count = sum(result.verdict == 'finding' for result in results)
+    print(f'\n{finding_count} of {len(results)} sites have findings')
+
+    for key in ('site_csv_path', 'findings_csv_path', 'sarif_path'):
+        print(f'Written: {config[key]}')
 
 
 if __name__ == "__main__":

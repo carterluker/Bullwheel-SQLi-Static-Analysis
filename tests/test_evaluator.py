@@ -55,7 +55,7 @@ class EvaluatorTests(unittest.TestCase):
     def test_holes_follow_parameters(self):
         hole = next(get_holes(self.models['comprehension']))
 
-        self.assertEqual(hole.parameters, frozenset({'columns'}))
+        self.assertEqual(hole.origins, frozenset({'columns'}))
 
     def test_nothing_is_dropped(self):
         self.assertIn('may be changed by a call', self.flags('unresolved'))
@@ -118,7 +118,7 @@ class TestProjectModelTests(unittest.TestCase):
         holes = self.untrusted_holes(807)
 
         self.assertEqual({hole.expression for hole in holes}, {'start', 'page_length'})
-        self.assertEqual(set().union(*[hole.parameters for hole in holes]), {'start', 'page_length'})
+        self.assertEqual(set().union(*[hole.origins for hole in holes]), {'start', 'page_length'})
 
 
 if __name__ == '__main__':

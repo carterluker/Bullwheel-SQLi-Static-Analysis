@@ -57,10 +57,18 @@ def get_templates(value: object) -> tuple:
     return value.items if isinstance(value, ListValue) else (value,)
 
 
-def get_parameters(value: object) -> frozenset:
+def get_origins(value: object) -> frozenset:
     '''Returns the function parameters that a value depends on.'''
 
-    return frozenset().union(*[hole.parameters for template in get_templates(value) for hole in get_holes(template)])
+    return frozenset().union(*[hole.origins for template in get_templates(value) for hole in get_holes(template)])
+
+
+def get_untrusted_origins(value: object) -> frozenset:
+    '''Returns the origins of the parts of a value that have not been proven harmless.'''
+
+    return frozenset().union(*[
+        hole.origins for template in get_templates(value) for hole in get_holes(template) if not hole.trusted
+    ])
 
 
 def is_value_trusted(value: object) -> bool:
@@ -81,7 +89,7 @@ def as_template(value: object, name: str = 'value', line: int = 0) -> object:
         return Hole(name, line, flags=('configuration',), trusted=True)
 
     if isinstance(value, ListValue):
-        return Hole(name, line, get_parameters(value), ('list used as text',), is_value_trusted(value))
+        return Hole(name, line, get_origins(value), ('list used as text',), is_value_trusted(value))
 
     return value
 

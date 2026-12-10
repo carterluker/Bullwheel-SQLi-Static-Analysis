@@ -14,6 +14,7 @@ PARAMETERS_KEYWORDS = ('values', 'params', 'params_seq', 'parameters')
 class SinkRecord:
     path: Path
     line: int
+    end_line: int
     column: int
     method_name: str
     enclosing_class: str | None
@@ -90,6 +91,7 @@ def find_method_calls(
             records.append(SinkRecord(
                 path=source_path,
                 line=node.lineno,
+                end_line=node.end_lineno,
                 column=node.col_offset + 1,
                 method_name=node.func.attr,
                 enclosing_class=class_name,
