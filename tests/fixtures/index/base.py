@@ -4,8 +4,8 @@ REGISTRY.append('entry')
 
 
 class Base(Document):
-    TABLE_NAME = None
-    JOIN_CONFIG = None
+    TABLE = None
+    JOINS = None
     LIMIT = 10
     cache = {}
     computed = some_call()

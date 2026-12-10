@@ -6,6 +6,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent / 'src'))
 
 from main import load_config
+from tests import TEST_CONFIG
 from score import (
     NOT_A_SITE, Finding, Site, evaluate, load_findings, load_root_causes, load_sites, parse_build_lines,
     resolve_path, score_findings, write_template,
@@ -105,12 +106,12 @@ datasets:
 
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / 'labels.csv'
-            count = write_template(project, path, load_config())
+            count = write_template(project, path, load_config(TEST_CONFIG))
             self.assertGreater(count, 0)
             self.assertEqual(len(path.read_text(encoding='utf-8').splitlines()), count + 1)
 
             with self.assertRaises(FileExistsError):
-                write_template(project, path, load_config())
+                write_template(project, path, load_config(TEST_CONFIG))
 
 
 if __name__ == '__main__':

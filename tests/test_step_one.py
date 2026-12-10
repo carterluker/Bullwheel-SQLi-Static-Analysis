@@ -5,6 +5,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent / 'src'))
 
 from main import load_config
+from tests import TEST_CONFIG
 from sinks import get_wrapper_bypasses, get_wrapper_sinks
 from wrapper_audit import audit_wrapper
 
@@ -14,7 +15,7 @@ FIXTURES = Path(__file__).parent / 'fixtures'
 class SinkSiteTests(unittest.TestCase):
 
     def setUp(self):
-        self.specification = load_config()
+        self.specification = load_config(TEST_CONFIG)
 
     def test_wrapper_sinks_skip_ignored_receivers_and_excluded_files(self):
         records = get_wrapper_sinks(FIXTURES / 'project', self.specification)
@@ -33,7 +34,7 @@ class SinkSiteTests(unittest.TestCase):
 class WrapperAuditTests(unittest.TestCase):
 
     def audit(self, file_name):
-        results = audit_wrapper(FIXTURES / 'wrappers' / file_name, 'MSSQLDatabase', ['execute'])
+        results = audit_wrapper(FIXTURES / 'wrappers' / file_name, 'DatabaseWrapper', ['execute'])
         return all(result.passed for result in results)
 
     def test_separate_parameters_pass(self):

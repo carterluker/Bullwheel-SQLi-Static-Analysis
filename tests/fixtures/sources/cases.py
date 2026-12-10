@@ -1,6 +1,6 @@
 @frappe.whitelist()
 def constant_caller(database):
-    constant_helper(database, 'Products')
+    constant_helper(database, 'items')
 
 
 def constant_helper(database, table):

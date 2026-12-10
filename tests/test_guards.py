@@ -6,6 +6,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent / 'src'))
 
 from evaluator import build_query_models
 from main import load_config
+from tests import TEST_CONFIG
 from project_index import build_project_index
 from query_model import is_trusted
 from sinks import get_wrapper_sinks
@@ -17,7 +18,7 @@ class GuardTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        specification = load_config()
+        specification = load_config(TEST_CONFIG)
         specification['package_roots'] = {'cases': FIXTURES}
         specification['trusted_lookups'] = ['schema']
         records = get_wrapper_sinks(FIXTURES, specification)

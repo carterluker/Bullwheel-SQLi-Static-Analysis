@@ -1,0 +1,38 @@
+# Configuration for the unit tests. Tests replace package_roots with their own fixture folders.
+wrapper_class_name: DatabaseWrapper
+wrapper_sink_method: sql
+pymssql_methods: [execute, executemany, callproc]
+ignored_receivers: [frappe.db]
+
+sources:
+  decorators: [frappe.whitelist]
+  request_values:
+    - frappe.form_dict
+    - frappe.local.form_dict
+    - frappe.request.args
+    - frappe.request.form
+    - frappe.request.data
+    - frappe.request.get_json
+  entry_points:
+    base_class: Document
+    methods: [get_list, get_count, get_stats]
+
+sanitizers:
+  numeric: [int, float, cint, flt, frappe.utils.cint, frappe.utils.flt]
+  mismatched: [frappe.db.escape]
+
+trusted_lookups: [schema]
+no_return_calls: [frappe.throw]
+
+analysis:
+  inline_helpers: true
+  guards: true
+  classification: true
+
+test_directory: .
+wrapper_path: wrappers/safe.py
+site_csv_path: output/sink_sites.csv
+findings_csv_path: output/findings.csv
+sarif_path: output/findings.sarif
+package_roots: {}
+excluded_files: [test_*.py]

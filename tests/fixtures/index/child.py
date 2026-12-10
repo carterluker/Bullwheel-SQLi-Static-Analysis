@@ -3,7 +3,7 @@ from .exports import Reexported, standalone
 
 
 class Child(Base):
-    TABLE_NAME = 'Children'
+    TABLE = 'children'
 
 
 class GrandChild(Child):

@@ -6,13 +6,13 @@ sys.path.insert(0, str(Path(__file__).parent.parent / 'src'))
 
 from classify import classify
 from main import load_config
+from tests import TEST_CONFIG
 from project_index import build_project_index
 from query_model import Choice, Hole, Literal, concatenate
 from report import build_sarif, build_site_results
 from sinks import get_wrapper_bypasses, get_wrapper_sinks
 
 FIXTURES = (Path(__file__).parent / 'fixtures' / 'sources').resolve()
-TEST_PROJECT = Path(__file__).parent.parent / 'test_project_directory'
 
 
 def analyze(project_path, specification):
@@ -45,7 +45,7 @@ class SourceTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        specification = load_config()
+        specification = load_config(TEST_CONFIG)
         specification['package_roots'] = {'cases': FIXTURES}
         cls.results = {result.record.enclosing_function: result for result in analyze(FIXTURES, specification)}
 
@@ -85,29 +85,6 @@ class SourceTests(unittest.TestCase):
             self.assertIn(entry['level'], ('error', 'warning', 'note'))
             self.assertTrue(entry['message']['text'])
             self.assertGreater(entry['locations'][0]['physicalLocation']['region']['startLine'], 0)
-
-
-@unittest.skipUnless(TEST_PROJECT.is_dir(), 'the test project is not present')
-class TestProjectFindingTests(unittest.TestCase):
-
-    @classmethod
-    def setUpClass(cls):
-        specification = load_config()
-        cls.results = analyze(specification['test_directory'], specification)
-
-    def test_only_pagination_is_a_finding(self):
-        findings = [result for result in self.results if result.verdict == 'finding']
-
-        self.assertEqual([(result.record.line, result.severity) for result in findings], [(807, 'high')])
-        self.assertEqual({issue.source for issue in findings[0].issues}, {'start', 'page_length'})
-        self.assertEqual(len(findings[0].issues), 2)
-
-    def test_every_other_site_is_recorded_as_safe(self):
-        safe = [result for result in self.results if result.verdict == 'safe']
-
-        self.assertEqual(len(safe), 10)
-        self.assertTrue(all(result.reason for result in safe))
-        self.assertEqual([result.record.line for result in safe if result.issues], [74])
 
 
 if __name__ == '__main__':

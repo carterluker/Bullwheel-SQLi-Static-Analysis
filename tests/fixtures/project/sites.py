@@ -6,6 +6,6 @@ class Report:
         frappe.db.sql('SELECT 1')
 
 
-class MSSQLDatabase:
+class DatabaseWrapper:
     def sql(self, query):
         self.cursor.execute(query)

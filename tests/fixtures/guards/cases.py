@@ -1,12 +1,12 @@
 class Base(Document):
     SCHEMA = None
-    NAME_EXPRESSION = None
+    LABEL = None
     OPERATORS = {'=': '=', 'like': 'LIKE'}
 
     @classmethod
     def column(cls, field):
-        if field == 'name' and cls.NAME_EXPRESSION:
-            return cls.NAME_EXPRESSION
+        if field == 'name' and cls.LABEL:
+            return cls.LABEL
         config = cls.schema().get(field)
         return config['sql'] if config else None
 

@@ -80,7 +80,7 @@ def comprehension(database, columns):
 def unresolved(database, cls):
     clauses = ['SELECT']
     cls.extend_clauses(clauses)
-    database.sql(' '.join(clauses + [cls.TABLE_NAME]))
+    database.sql(' '.join(clauses + [cls.TABLE]))
 
 
 def unsupported(database, number):
