@@ -34,6 +34,7 @@ RESULT_COLUMNS = [
 ]
 ERROR_COLUMNS = ['dataset', 'tool', 'path', 'line', 'error', 'cause']
 NOT_A_SITE = '(not a sink site)'
+SHARED_CODE = '(shared code)'
 
 
 @dataclass(frozen=True)
@@ -236,26 +237,44 @@ def load_findings(sarif_path: Path, tool: dict, known_paths: set[str]) -> list[F
 
 
 # ─── Scoring ───
-def is_match(finding: Finding, site: Site, strict: bool) -> bool:
-    '''Checks whether a finding is on the sink call, or unless strict, on its query-building lines.'''
+def attribute_finding(finding: Finding, sites: list[Site], strict: bool) -> tuple[list, str | None]:
+    '''Returns the sites a finding flags, or else the pattern group to charge one false positive to.'''
 
-    if finding.path == site.path and site.line <= finding.line <= site.end_line:
-        return True
+    # A finding on a sink call belongs to that site, even if another site lists the line.
+    on_sink = [site for site in sites if finding.path == site.path and site.line <= finding.line <= site.end_line]
 
-    return not strict and any(
-        finding.path == path and start <= finding.line <= end for path, start, end in site.build_ranges
-    )
+    if on_sink:
+        return on_sink, None
+
+    building = [] if strict else [
+        site for site in sites
+        if any(finding.path == path and start <= finding.line <= end for path, start, end in site.build_ranges)
+    ]
+
+    if len(building) == 1:
+        return building, None
+
+    # On shared code, one warning must not count against every site that uses it.
+    vulnerable = [site for site in building if site.label == 'vulnerable']
+
+    if vulnerable:
+        return vulnerable, None
+
+    return [], SHARED_CODE if building else NOT_A_SITE
 
 
 def score_findings(sites: list[Site], findings: list[Finding], strict: bool) -> tuple[dict, list]:
     '''Returns the scores by pattern ('all' included) and the list of errors as (path, line, kind).'''
 
-    flagged = {site for finding in findings for site in sites if is_match(finding, site, strict)}
-    unmatched = sorted({
-        (finding.path, finding.line)
-        for finding in findings
-        if not any(is_match(finding, site, strict) for site in sites)
-    })
+    flagged = set()
+    unattributed = {}
+
+    for finding in findings:
+        matched, group = attribute_finding(finding, sites, strict)
+        flagged.update(matched)
+
+        if group:
+            unattributed[finding.path, finding.line] = group
     scores = {'all': Score()}
     errors = []
 
@@ -271,9 +290,9 @@ def score_findings(sites: list[Site], findings: list[Finding], strict: bool) -> 
         if outcome in ('fp', 'fn'):
             errors.append((site.path, site.line, outcome.upper()))
 
-    for path, line in unmatched:
+    for (path, line), group in sorted(unattributed.items()):
         scores['all'].fp += 1
-        scores.setdefault(NOT_A_SITE, Score()).fp += 1
+        scores.setdefault(group, Score()).fp += 1
         errors.append((path, line, 'FP'))
 
     return scores, errors

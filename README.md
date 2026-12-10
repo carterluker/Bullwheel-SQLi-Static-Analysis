@@ -52,10 +52,22 @@ The label sheet is the "answer key" that tools are scored against.
 | `label` | Required. `safe`: no untrusted data can change the query's structure. `vulnerable`: it can. `risky-but-guarded`: untrusted data shapes the SQL text, but a guard stops misuse. |
 | `pattern` | One of the pattern names below |
 | `source` | Where the untrusted value comes from; blank if there is none |
-| `build_lines` | Lines where the query string is assembled, such as `80-86; helpers.py:12-20`. No file name means the sink's file. |
+| `build_lines` | Lines that build the query, such as `80-86; helpers.py:12-20`. No file name means the sink's file. For `vulnerable` sites, list only the lines the untrusted value passes through. |
 | `notes` | Why you chose the label |
 
-A finding counts for a site if it is on the `sql()` call or on one of its `build_lines`. `risky-but-guarded` sites are scored as safe.
+#### Scoring rules
+
+Sites may share query-building code, so each warning is counted once:
+
+| Where the warning lands | How it scores |
+|---|---|
+| A `sql()` call | That site |
+| A line that only one site lists in `build_lines` | That site |
+| A shared line that a vulnerable site lists | A true positive for that site; the safe sites sharing it are not penalized |
+| A shared line that only safe sites list | One false positive, however many sites share it |
+| Any other line | One false positive |
+
+`risky-but-guarded` sites are scored as safe. Settle these rules and the label sheet before running other tools. A warning on a correct line for the wrong reason still counts, so spot-check each tool's true positives.
 
 #### Pattern names
 
@@ -81,7 +93,7 @@ uv run python -m unittest discover -s tests -t .
 
 ## Limitations
 
-Second-order injection, `frappe.enqueue` and the contents of nested `EXEC` strings are not analyzed. Framework behavior that is not modeled, such as Frappe converting argument types, can cause false positives.
+Second-order injection, `frappe.enqueue` and the contents of nested `EXEC` strings are not analyzed. Framework behavior that is not modeled, such as a Frappe API that converts argument types before calling app code, can cause false positives.
 
 ## Literature
 

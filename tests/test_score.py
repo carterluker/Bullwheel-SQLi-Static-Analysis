@@ -8,7 +8,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent / 'src'))
 from main import load_config
 from tests import TEST_CONFIG
 from score import (
-    NOT_A_SITE, Finding, Site, evaluate, load_findings, load_root_causes, load_sites, parse_build_lines,
+    NOT_A_SITE, SHARED_CODE, Finding, Site, evaluate, load_findings, load_root_causes, load_sites, parse_build_lines,
     resolve_path, score_findings, write_template,
 )
 
@@ -52,6 +52,27 @@ class ScoreTests(unittest.TestCase):
         findings = [Finding('orders.py', 10), Finding('orders.py', 12), Finding('orders.py', 99)] * 2
         total = score_findings(self.sites, findings, strict=True)[0]['all']
         self.assertEqual((total.tp, total.fp), (1, 1))
+
+    def test_shared_lines_count_once(self):
+        shared = (('helpers.py', 1, 9),)
+        safe_sites = [Site('a.py', line, line, 'safe', 'p', shared) for line in (1, 2, 3)]
+        findings = [Finding('helpers.py', 5)] * 2
+
+        scores, errors = score_findings(safe_sites, findings, strict=False)
+        total = scores['all']
+        self.assertEqual((total.tp, total.fp, total.tn), (0, 1, 3))
+        self.assertEqual(scores[SHARED_CODE].fp, 1)
+        self.assertEqual(errors, [('helpers.py', 5, 'FP')])
+
+        # A vulnerable site sharing the line takes the credit, and the safe sites are not penalized.
+        sites = safe_sites + [Site('a.py', 4, 4, 'vulnerable', 'p', shared)]
+        total = score_findings(sites, findings, strict=False)[0]['all']
+        self.assertEqual((total.tp, total.fp, total.tn), (1, 0, 3))
+
+    def test_sink_call_wins_over_a_build_line(self):
+        sites = [Site('a.py', 1, 1, 'safe', 'p', ()), Site('a.py', 9, 9, 'vulnerable', 'p', (('a.py', 1, 1),))]
+        total = score_findings(sites, [Finding('a.py', 1)], strict=False)[0]['all']
+        self.assertEqual((total.tp, total.fp, total.fn), (0, 1, 1))
 
     def test_no_positives(self):
         total = score_findings([Site('orders.py', 1, 1, 'safe', 'p', ())], [Finding('orders.py', 1)], False)[0]['all']
