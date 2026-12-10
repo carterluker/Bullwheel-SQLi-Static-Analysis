@@ -1,6 +1,10 @@
 # Settings for src/score.py. Paths are relative to this file.
 # The pattern names for the label sheets are listed in README.md.
 
+# Findings in these files are dropped for every tool. Patches never receive user input.
+ignored_paths:
+  - patches/*
+
 # Which SARIF results count as findings, for each tool. Rules are matched ignoring case.
 tools:
   custom:
@@ -20,10 +24,10 @@ datasets:
     source_directory: ../test_project_directory/
     runs:
       custom: {tool: custom, sarif: ../findings.sarif}
-      # custom-no-inlining: {tool: custom, sarif: sarif/original/custom-no-inlining.sarif}
-      # custom-no-guards: {tool: custom, sarif: sarif/original/custom-no-guards.sarif}
-      # custom-no-classification: {tool: custom, sarif: sarif/original/custom-no-classification.sarif}
-      # bandit: {tool: bandit, sarif: sarif/original/bandit.sarif}
+      custom-no-inlining: {tool: custom, sarif: sarif/original/custom-no-inlining.sarif}
+      custom-no-guards: {tool: custom, sarif: sarif/original/custom-no-guards.sarif}
+      custom-no-classification: {tool: custom, sarif: sarif/original/custom-no-classification.sarif}
+      bandit: {tool: bandit, sarif: sarif/original/bandit.sarif}
       # semgrep: {tool: semgrep, sarif: sarif/original/semgrep.sarif}
       # semgrep-configured: {tool: semgrep, sarif: sarif/original/semgrep-configured.sarif}
       # codeql: {tool: codeql, sarif: sarif/original/codeql.sarif}
@@ -35,3 +39,7 @@ datasets:
     source_directory: seeded_variants/
     runs:
       custom: {tool: custom, sarif: sarif/seeded/custom.sarif}
+      bandit: {tool: bandit, sarif: sarif/seeded/bandit.sarif}
+      custom-no-inlining: {tool: custom, sarif: sarif/seeded/custom-no-inlining.sarif}
+      custom-no-guards: {tool: custom, sarif: sarif/seeded/custom-no-guards.sarif}
+      custom-no-classification: {tool: custom, sarif: sarif/seeded/custom-no-classification.sarif}

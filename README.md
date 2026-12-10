@@ -67,7 +67,7 @@ Sites may share query-building code, so each warning is counted once:
 | A shared line that only safe sites list | One false positive, however many sites share it |
 | Any other line | One false positive |
 
-`risky-but-guarded` sites are scored as safe. Settle these rules and the label sheet before running other tools. A warning on a correct line for the wrong reason still counts, so spot-check each tool's true positives.
+`risky-but-guarded` sites are scored as safe. Findings in files listed under `ignored_paths` in `evaluation.yaml`, such as migration patches, are dropped for every tool. Settle these rules and the label sheet before running other tools. A warning on a correct line for the wrong reason still counts, so spot-check each tool's true positives.
 
 #### Pattern names
 

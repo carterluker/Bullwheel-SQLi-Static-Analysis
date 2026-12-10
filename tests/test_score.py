@@ -122,6 +122,30 @@ datasets:
         self.assertEqual({row[2] for row in result_rows}, {'build or sink lines', 'sink call only'})
         self.assertIn(['original', 'codeql', 'orders.py', 40, 'FP', 'guard not recognized'], error_rows)
 
+    def test_ignored_paths_are_dropped(self):
+        labels = (FIXTURES / 'labels.csv').as_posix()
+        sarif = (FIXTURES / 'findings.sarif').as_posix()
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'evaluation.yaml'
+            path.write_text(
+                f"""
+ignored_paths: ['*orders.py', 'helpers.py']
+tools:
+  codeql: {{rules: [py/sql-injection]}}
+datasets:
+  original:
+    labels: '{labels}'
+    runs:
+      codeql: {{tool: codeql, sarif: '{sarif}'}}
+""",
+                encoding='utf-8',
+            )
+            result_rows, _ = evaluate(path)
+
+        totals = [row for row in result_rows if row[3] == 'all']
+        self.assertEqual([(row[4], row[5]) for row in totals], [(0, 0), (0, 0)])
+
     def test_template(self):
         project = Path(__file__).parent / 'fixtures' / 'project'
 

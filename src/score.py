@@ -341,6 +341,12 @@ def evaluate(evaluation_path: Path) -> tuple[list, list]:
         for run_name, run in dataset['runs'].items():
             findings = load_findings(directory / run['sarif'], evaluation['tools'][run['tool']], known_paths)
 
+            # Ignored paths are dropped for every tool alike.
+            findings = [
+                finding for finding in findings
+                if not any(fnmatch(finding.path, pattern) for pattern in evaluation.get('ignored_paths', []))
+            ]
+
             for matching, strict in (('build or sink lines', False), ('sink call only', True)):
                 scores, errors = score_findings(sites, findings, strict)
 
