@@ -9,7 +9,7 @@ class ListValue:
     items: tuple
 
 
-# A known constant that is not a string, such as None, a number or a class's JOIN_CONFIG.
+# A known constant that is not a string, such as None, a number or a class attribute's list.
 @dataclass(frozen=True, eq=False)
 class Constant:
     value: object

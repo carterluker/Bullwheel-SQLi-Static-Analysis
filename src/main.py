@@ -9,16 +9,16 @@ from wrapper_audit import audit_wrapper
 
 CONFIG_PATH = Path(__file__).with_name('config.yaml')
 
-def load_config() -> dict:
-    with open(CONFIG_PATH, "r", encoding="utf-8") as file:
+def load_config(config_path: Path = CONFIG_PATH) -> dict:
+    with open(config_path, "r", encoding="utf-8") as file:
         config = yaml.safe_load(file)
 
     # Resolve paths from the config file, so the tool can run from any directory.
     for key in ('test_directory', 'wrapper_path', 'site_csv_path', 'findings_csv_path', 'sarif_path'):
-        config[key] = (CONFIG_PATH.parent / config[key]).resolve()
+        config[key] = (Path(config_path).parent / config[key]).resolve()
 
     config['package_roots'] = {
-        package: (CONFIG_PATH.parent / location).resolve() for package, location in config['package_roots'].items()
+        package: (Path(config_path).parent / location).resolve() for package, location in config['package_roots'].items()
     }
 
     return config

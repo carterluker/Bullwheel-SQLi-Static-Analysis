@@ -48,7 +48,6 @@ sanitizers:
     - frappe.db.escape
 
 # Reviewed assumption: these return values written by developers, never request data.
-# _normalized_schema() is built from the literal SCHEMA_CONFIG of each controller.
 trusted_lookups:
   - _normalized_schema
 
@@ -66,15 +65,14 @@ analysis:
 # ─── Project layout ───
 # Relative paths are resolved from the directory holding this file.
 test_directory: ../test_project_directory/
-wrapper_path: ../SQLServer.py
+wrapper_path: ../test_project_directory/database/SQLServer.py
 site_csv_path: ../sink_sites.csv
 findings_csv_path: ../findings.csv
 sarif_path: ../findings.sarif
 
 # Import path of each analyzed location.
 package_roots:
-  bullwheel.ascend: ../test_project_directory/
-  bullwheel.database.SQLServer: ../SQLServer.py
+  bullwheel: ../test_project_directory/
 
 excluded_files:
   - test_*.py

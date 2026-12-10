@@ -14,10 +14,10 @@ literature_sources/
 
 # Test Directory
 test_project_directory/
-# Analyzer output, which quotes the analyzed source
+# Analyzer output
 sink_sites.csv
 findings.csv
 findings.sarif
-# Labels, SARIF and scores quote the analyzed source
+# Labels, SARIF and scores
 evaluation/*
 !evaluation/evaluation.yaml

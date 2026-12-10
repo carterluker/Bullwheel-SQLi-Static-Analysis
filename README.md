@@ -32,11 +32,46 @@ uv run python src/main.py
 
 ```sh
 uv run python src/score.py template test_project_directory evaluation/labels/original.csv
-# Fill in the label, pattern and build_lines columns, then:
+# Label the sites (see Labeling below), then:
 uv run python src/score.py score
 ```
 
-Labels are `safe`, `vulnerable` or `risky-but-guarded`. To score other tools, add their SARIF files to [`evaluation/evaluation.yaml`](evaluation/evaluation.yaml). Results go to `evaluation/results.csv` and `evaluation/errors.csv`.
+To score other tools, add their SARIF files to [`evaluation/evaluation.yaml`](evaluation/evaluation.yaml). Results go to `evaluation/results.csv` and `evaluation/errors.csv`.
+
+### Labeling
+
+The label sheet is the "answer key" that tools are scored against.
+
+1. Finish changing `src/config.yaml` and the analyzer first, so the tool is not tuned to the labels.
+2. Generate the sheet with the `template` command. It has one row per sink site and no verdicts.
+3. Fill in the columns below for every row, without looking at `findings.csv` or `findings.sarif`.
+4. Re-label a random 20% of the sites, without looking at the first labels, to check your consistency.
+
+| Column | What to enter |
+|---|---|
+| `label` | Required. `safe`: no untrusted data can change the query's structure. `vulnerable`: it can. `risky-but-guarded`: untrusted data shapes the SQL text, but a guard stops misuse. |
+| `pattern` | One of the pattern names below |
+| `source` | Where the untrusted value comes from; blank if there is none |
+| `build_lines` | Lines where the query string is assembled, such as `80-86; helpers.py:12-20`. No file name means the sink's file. |
+| `notes` | Why you chose the label |
+
+A finding counts for a site if it is on the `sql()` call or on one of its `build_lines`. `risky-but-guarded` sites are scored as safe.
+
+#### Pattern names
+
+Use these exact names in the `pattern` column, since scores are grouped by it. A pattern describes how a query is built, not whether it is safe; `label` records that. If several fit a site, use the riskiest and mention the others in `notes`.
+
+| Pattern | Meaning |
+|---|---|
+| `constant query` | The SQL text is fixed; any values are passed as parameters |
+| `placeholder list` | A generated list of `%s`, such as for `IN` or `VALUES` |
+| `configuration-built` | Assembled only from developer-written settings |
+| `dynamic identifier` | A table or column name varies |
+| `dynamic ORDER BY` | The sort column or direction varies |
+| `dynamic pagination` | `OFFSET`, `FETCH` or `TOP` values are placed in the text |
+| `dynamic filter` | `WHERE` conditions are assembled from input |
+| `concatenated literal` | A value is placed in the text where a parameter should be used |
+| `dynamic execution` | The query uses `EXEC` or `sp_executesql` |
 
 ### Test
 

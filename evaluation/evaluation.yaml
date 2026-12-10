@@ -1,4 +1,5 @@
 # Settings for src/score.py. Paths are relative to this file.
+# The pattern names for the label sheets are listed in README.md.
 
 # Which SARIF results count as findings, for each tool. Rules are matched ignoring case.
 tools:
