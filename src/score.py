@@ -28,6 +28,8 @@ ROOT_CAUSES = (
     'guard not recognized',
     'dynamic call',
     'second-order flow',
+    # Added for tools that trace data only within one function.
+    'cross-function flow',
 )
 RESULT_COLUMNS = [
     'dataset', 'run', 'matching', 'pattern', 'tp', 'fp', 'fn', 'tn', 'precision', 'recall', 'f1', 'risky_flagged',
