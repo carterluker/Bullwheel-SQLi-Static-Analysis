@@ -28,10 +28,9 @@ datasets:
       custom-no-guards: {tool: custom, sarif: sarif/original/custom-no-guards.sarif}
       custom-no-classification: {tool: custom, sarif: sarif/original/custom-no-classification.sarif}
       bandit: {tool: bandit, sarif: sarif/original/bandit.sarif}
-      # semgrep: {tool: semgrep, sarif: sarif/original/semgrep.sarif}
-      # semgrep-configured: {tool: semgrep, sarif: sarif/original/semgrep-configured.sarif}
-      # codeql: {tool: codeql, sarif: sarif/original/codeql.sarif}
-      # codeql-configured: {tool: codeql, sarif: sarif/original/codeql-configured.sarif}
+      semgrep: {tool: semgrep, sarif: sarif/original/semgrep.sarif}
+      semgrep-configured: {tool: semgrep, sarif: sarif/original/semgrep-configured.sarif}
+      semgrep-append: {tool: semgrep, sarif: sarif/original/semgrep-append.sarif}
 
   # Add the seeded variants here once they exist; they are reported separately.
   seeded:
@@ -40,6 +39,9 @@ datasets:
     runs:
       custom: {tool: custom, sarif: sarif/seeded/custom.sarif}
       bandit: {tool: bandit, sarif: sarif/seeded/bandit.sarif}
+      semgrep: {tool: semgrep, sarif: sarif/seeded/semgrep.sarif}
+      semgrep-configured: {tool: semgrep, sarif: sarif/seeded/semgrep-configured.sarif}
+      semgrep-append: {tool: semgrep, sarif: sarif/seeded/semgrep-append.sarif}
       custom-no-inlining: {tool: custom, sarif: sarif/seeded/custom-no-inlining.sarif}
       custom-no-guards: {tool: custom, sarif: sarif/seeded/custom-no-guards.sarif}
       custom-no-classification: {tool: custom, sarif: sarif/seeded/custom-no-classification.sarif}

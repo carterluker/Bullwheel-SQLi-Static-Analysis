@@ -1,0 +1,86 @@
+# Custom Semgrep rules for the "configured" run. They give Semgrep the same knowledge of
+# Frappe and the pymssql wrapper that src/config.yaml gives the analyzer, and no more.
+# Review these and freeze them before scanning the evaluation code.
+#
+# Run from the directory being scanned. Write --exclude with "=": on Windows, a separate
+# 'test_*.py' argument is expanded to file names before Semgrep sees it.
+#   semgrep scan --config <this file> --metrics=off --no-git-ignore --exclude=test_*.py --sarif --output <file> .
+
+rules:
+  - id: frappe-pymssql-sql-injection
+    languages: [python]
+    severity: ERROR
+    message: Request data reaches the text of a SQL query
+    mode: taint
+
+    pattern-sources:
+      # Parameters of whitelisted functions come from the request.
+      - patterns:
+          - pattern: |
+              @frappe.whitelist(...)
+              def $FUNCTION(..., $PARAMETER, ...):
+                ...
+          - focus-metavariable: $PARAMETER
+          - metavariable-regex:
+              metavariable: $PARAMETER
+              regex: ^(?!self$|cls$)
+
+      # The **kwargs dictionary of a whitelisted function.
+      - patterns:
+          - pattern-inside: |
+              @frappe.whitelist(...)
+              def $FUNCTION(..., **$KEYWORDS):
+                ...
+          - pattern: $KEYWORDS
+
+      # Frappe calls these virtual DocType methods with request filters and ordering.
+      # Semgrep cannot follow inheritance to Document, so any class counts.
+      - patterns:
+          - pattern-inside: |
+              class $CLASS(...):
+                ...
+          - pattern: |
+              def $METHOD(..., $PARAMETER, ...):
+                ...
+          - metavariable-regex:
+              metavariable: $METHOD
+              regex: ^(get_list|get_count|get_stats)$
+          - focus-metavariable: $PARAMETER
+          - metavariable-regex:
+              metavariable: $PARAMETER
+              regex: ^(?!self$|cls$)
+
+      - pattern: frappe.form_dict
+      - pattern: frappe.local.form_dict
+      - pattern: frappe.request.args
+      - pattern: frappe.request.form
+      - pattern: frappe.request.data
+      - pattern: frappe.request.get_json(...)
+
+    pattern-sanitizers:
+      # Numeric conversions. frappe.db.escape is left out: it escapes for MariaDB.
+      - pattern: int(...)
+      - pattern: float(...)
+      - pattern: cint(...)
+      - pattern: flt(...)
+      - pattern: frappe.utils.cint(...)
+      - pattern: frappe.utils.flt(...)
+      # The reviewed lookup that returns developer-written configuration.
+      - pattern: $OWNER._normalized_schema(...)
+
+    pattern-sinks:
+      # The wrapper's sql() method. Only the query text is checked, not the bound values.
+      - patterns:
+          - pattern-either:
+              - pattern: $DATABASE.sql($QUERY, ...)
+              - pattern: $DATABASE.sql(..., query=$QUERY, ...)
+          - pattern-not: frappe.db.sql(...)
+          - focus-metavariable: $QUERY
+
+      # Direct pymssql calls.
+      - patterns:
+          - pattern-either:
+              - pattern: $CURSOR.execute($QUERY, ...)
+              - pattern: $CURSOR.executemany($QUERY, ...)
+              - pattern: $CURSOR.callproc($QUERY, ...)
+          - focus-metavariable: $QUERY

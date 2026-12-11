@@ -21,3 +21,6 @@ findings.sarif
 # Labels, SARIF and scores
 evaluation/*
 !evaluation/evaluation.yaml
+
+!evaluation/semgrep_rules.yaml
+!evaluation/semgrep_rules_append.yaml
