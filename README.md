@@ -45,7 +45,7 @@ The label sheet is the "answer key" that tools are scored against.
 1. Finish changing `src/config.yaml` and the analyzer first, so the tool is not tuned to the labels.
 2. Generate the sheet with the `template` command. It has one row per sink site and no verdicts.
 3. Fill in the columns below for every row, without looking at `findings.csv` or `findings.sarif`.
-4. Re-label a random 20% of the sites, without looking at the first labels, to check your consistency.
+4. Optionally, re-label the sites on a fresh sheet without looking at the first labels, to check consistency.
 
 | Column | What to enter |
 |---|---|

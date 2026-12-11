@@ -28,8 +28,11 @@ ROOT_CAUSES = (
     'guard not recognized',
     'dynamic call',
     'second-order flow',
-    # Added for tools that trace data only within one function.
-    'cross-function flow',
+    # Added during evaluation, for causes the six above do not describe.
+    'cross-function flow',  # the tool traces data only within one function
+    'no data-flow analysis',  # the tool matches text without tracking where values come from
+    'sink pattern too narrow',  # the tool's notion of a SQL string misses query fragments
+    'missing propagator',  # the tool does not pass taint through a common operation, such as list.append
 )
 RESULT_COLUMNS = [
     'dataset', 'run', 'matching', 'pattern', 'tp', 'fp', 'fn', 'tn', 'precision', 'recall', 'f1', 'risky_flagged',
